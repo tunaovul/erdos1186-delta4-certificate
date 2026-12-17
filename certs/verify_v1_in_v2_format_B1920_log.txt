@@ -1,0 +1,19 @@
+$ python verify2.py certs/delta4_v1_in_v2_format_B1920.json
+coverage: max total window weight = 1 (<= 1 required)
+C_inf = 29/4608 = 0.0062934
+B = 1920, Lam = 48, unit = 13824, 8 nonzero character weight vectors, E_cut = 0.0004149 [1s]
+  character matrix 1/8: PSD certified = True  (float lambda_min = 0.01254)
+  character matrix 2/8: PSD certified = True  (float lambda_min = 4.31801)
+  character matrix 3/8: PSD certified = True  (float lambda_min = 4.35742)
+  character matrix 4/8: PSD certified = True  (float lambda_min = 4.09596)
+  character matrix 5/8: PSD certified = True  (float lambda_min = 4.35738)
+  character matrix 6/8: PSD certified = True  (float lambda_min = 0.71521)
+  character matrix 7/8: PSD certified = True  (float lambda_min = 3.41072)
+  character matrix 8/8: PSD certified = True  (float lambda_min = 2.89398)
+sum(mu)/B^2 = 0.0063558
+O(n) terms: c1 = 0.201389, kappa0 = 0.812500; so M(f) >= beta n^2 - 0.607639 n for every n divisible by Lam*B = 92160
+VERIFIED: delta_4 >= 49398367/16986931200 = 0.0029080  [19s]
+       19.33 real        19.15 user         0.06 sys
+           458604544  maximum resident set size
+           445711272  peak memory footprint
+exit 0

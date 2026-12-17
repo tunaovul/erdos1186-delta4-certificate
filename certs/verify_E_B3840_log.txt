@@ -1,0 +1,35 @@
+$ python verify2.py certs/delta4_v2_E_B3840.json
+coverage: max total window weight = 65535/65536 (<= 1 required)
+C_inf = 534229/83886080 = 0.0063685
+B = 3840, Lam = 110880, unit = 14533263360, 24 nonzero character weight vectors, E_cut = 0.0004510 [199s]
+  character matrix 1/24: PSD certified = True  (float lambda_min = 0.05000)
+  character matrix 2/24: PSD certified = True  (float lambda_min = 3.94387)
+  character matrix 3/24: PSD certified = True  (float lambda_min = 3.94513)
+  character matrix 4/24: PSD certified = True  (float lambda_min = 3.94503)
+  character matrix 5/24: PSD certified = True  (float lambda_min = 3.94520)
+  character matrix 6/24: PSD certified = True  (float lambda_min = 3.94504)
+  character matrix 7/24: PSD certified = True  (float lambda_min = 3.94520)
+  character matrix 8/24: PSD certified = True  (float lambda_min = 3.90416)
+  character matrix 9/24: PSD certified = True  (float lambda_min = 3.94473)
+  character matrix 10/24: PSD certified = True  (float lambda_min = 3.94159)
+  character matrix 11/24: PSD certified = True  (float lambda_min = 3.94369)
+  character matrix 12/24: PSD certified = True  (float lambda_min = 3.14557)
+  character matrix 13/24: PSD certified = True  (float lambda_min = 3.94520)
+  character matrix 14/24: PSD certified = True  (float lambda_min = 3.79629)
+  character matrix 15/24: PSD certified = True  (float lambda_min = 3.94520)
+  character matrix 16/24: PSD certified = True  (float lambda_min = 3.94519)
+  character matrix 17/24: PSD certified = True  (float lambda_min = 3.94182)
+  character matrix 18/24: PSD certified = True  (float lambda_min = 1.98511)
+  character matrix 19/24: PSD certified = True  (float lambda_min = 3.94340)
+  character matrix 20/24: PSD certified = True  (float lambda_min = 3.80405)
+  character matrix 21/24: PSD certified = True  (float lambda_min = 3.92009)
+  character matrix 22/24: PSD certified = True  (float lambda_min = 1.83302)
+  character matrix 23/24: PSD certified = True  (float lambda_min = 3.93621)
+  character matrix 24/24: PSD certified = True  (float lambda_min = 1.82109)
+sum(mu)/B^2 = 0.0027944
+O(n) terms: c1 = 0.465439, kappa0 = 1.187042; so M(f) >= beta n^2 - 1.058960 n for every n divisible by Lam*B = 425779200
+VERIFIED: delta_4 >= 28250758717987/5952824672256000 = 0.0047458  [738s]
+      738.52 real       707.45 user        15.73 sys
+          2777153536  maximum resident set size
+          2900986640  peak memory footprint
+exit 0

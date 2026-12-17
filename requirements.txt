@@ -1,6 +1,7 @@
-# Needed to check the certificate (verify_cert.py):
+# Needed to check a certificate (verify2.py, v1/verify_cert.py):
 numpy>=1.26
 
-# Optional: only for check_bruteforce.py and for regenerating a certificate (sos4.py, gen_cert.py).
+# Optional: only for check2.py, joint2.py, make2.py and the version 1 extras
+# (v1/check_bruteforce.py, v1/sos4.py, v1/gen_cert.py).
 # Install with: pip install cvxpy scs
 # Tested with Python 3.13, numpy 2.5, cvxpy 1.9, scs 3.3.

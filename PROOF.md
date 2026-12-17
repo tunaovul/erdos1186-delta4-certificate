@@ -1,383 +1,292 @@
-# A certified lower bound for δ₄ (Erdős Problem #1186)
+# A certified lower bound for δ₄ (Erdős Problem #1186), version 2
 
-## Summary
+## Result
 
-Erdős Problem #1186 asks for the least number of monochromatic $k$-term arithmetic progressions
-in a 2-colouring of $\{1,\dots,n\}$. For $k = 4$ this note proves
+$$\delta_4 \ \ge\ \beta_2 := \frac{28250758717987}{5952824672256000} = 0.0047458\ldots$$
 
-$$\delta_4 \ \ge\ \beta := \frac{49398367}{16986931200} = 0.0029080\ldots$$
+(1.63 times [version 1](v1/PROOF.md)'s $0.0029080$, 2.46 times the earlier public $5/2592$, and 0.342 of the upper
+bound $1/72$) in the normalisation of [version 1, Section 1](v1/PROOF.md#1-setting-and-normalisation) (each 4-AP $(a,d)$, $d \ge 1$, counted once; $\delta_4 = \liminf \min_f M(f)/n^2$;
+`δ 4` in formal-conjectures `ErdosProblems/1186.lean`, commit `54914c8e4fcb429392af49d784274db329ae9feb`). The upper
+bound $1/72$ (Lu–Peng) is unchanged.
 
-in the normalisation of Section 1 (the one used by erdosproblems.com and formal-conjectures).
+**Status:** computer-verified in exact integer arithmetic; independently reviewed by two separate AI sessions; not
+peer reviewed, not Lean. Each review was done by a fresh session that did not write the proof. They rebuilt the
+template inequalities, the coverage bound, the cell bounds, $E_{\mathrm{cut}}$ and the character decomposition with
+their own code, re-ran the verifier, and checked that perturbed certificates are rejected. No human expert has checked
+this yet.
 
-The proof has two parts. A short paper argument turns the count into a quadratic form in the
-colouring, by pairing the two 4-term windows of every 5-term progression, and writes out the
-discretisation and boundary errors. Then a finite semidefinite certificate, 1920 nonnegative
-integers, bounds that quadratic form from below. `verify_cert.py` checks the certificate in exact
-integer arithmetic in about 20 seconds.
+**What changed.** Version 1 summed one inequality (the 5-AP frame pair) over all 5-APs. Version 2 sums, over all
+placements of several AP *templates* (lengths 5, 7, 9, 11, 13, each used for a range of common differences), an
+inequality of the form
+$$\sum_{W} w_W\,\mathbf 1[\text{window } W \text{ monochromatic}] \ \ge\ c_0 + \tfrac1q\sum_{i<j} c_{ij} f_i f_j
+\qquad (f \in \{\pm1\}^T),$$
+where the windows $W$ are all 4-APs inside the template (common difference $e = 1, 2, 3, \dots$ times that of the
+template), and the weights $w$, the pair coefficients $c_{ij}$ and hence $c_0$ depend on the template, on the range
+of $D/n$ and on $D \bmod 4$. They were chosen by one semidefinite program that optimises the template inequalities
+and the dual certificate of the quadratic part together, with the discretisation cost as a penalty. The rest of
+the argument is version 1's: a quadratic form in the colouring, bounded below by a diagonal dual certificate checked
+in exact integer arithmetic.
 
-For comparison, the best upper bound we know is $\delta_4 \le 1/72 \approx 0.01389$ (Lu and
-Peng), so $\beta$ is about 0.21 of it. The best earlier lower bound we found is
-$5/2592 \approx 0.001929$, posted by @kimihiro64 on Left to Solve on 2026-12-15 (unrefereed).
-$\beta$ is about 1.51 times that. See Section 7 for all earlier bounds.
+Everything the verifier needs is in the certificate file: the templates, ranges, weights and coefficients (as
+integers / fractions), $B$, and the dual vector $\mu$. Nothing is hidden in code.
 
-**Status:** computer-verified in exact integer arithmetic; independently reviewed; not peer
-reviewed, not Lean. The review was done by a separate AI session that did not write the proof
-and rebuilt the key steps with its own code. No human expert has checked it yet.
+## 1. The scheme
 
-## 1. Setting and normalisation
+Fix $L = 4$ and an integer $q$. The three *orbits* of $d \bmod 4$ under $d \mapsto -d$ are $\{0\}, \{1,3\}, \{2\}$;
+write $o(D)$ for the orbit of $D \bmod 4$. A *piece* $P$ consists of
 
-For $f : [n] \to \{\pm 1\}$ let
+- a template length $T = T_P \ge 5$ and a range $0 \le \mathrm{lo}_P < \mathrm{hi}_P$ (rationals);
+- for each orbit $o$: weights $w_P[W, o] \ge 0$ for the windows $W = (s, e)$, i.e. the 4-APs
+  $\{s, s+e, s+2e, s+3e\} \subseteq \{0, \dots, T-1\}$, and integers $c_P[(i,j), o]$ for $0 \le i < j < T$.
 
-$$M(f) = \#\{(a,d) : a \ge 1,\ d \ge 1,\ a + 3d \le n,\ f(a) = f(a+d) = f(a+2d) = f(a+3d)\}.$$
+Put
+$$c_{0,P}(o) = \min_{f \in \{\pm1\}^{T}} \Big( \sum_W w_P[W,o]\,\mathbf 1_W(f) - \frac1q \sum_{i<j} c_P[(i,j),o]\, f_i f_j \Big),$$
+where $\mathbf 1_W(f) = 1$ if $f$ is constant on $W$. By definition, for every $f \in \{\pm1\}^T$,
+$$\sum_W w_P[W,o]\,\mathbf 1_W(f) \ \ge\ c_{0,P}(o) + \frac1q \sum_{i<j} c_P[(i,j),o]\, f_i f_j. \tag{T}$$
+`verify2.py` computes every $c_{0,P}(o)$ exactly (Fractions) by running over the $2^{T-1}$ sign patterns with
+$f_0 = 1$ (the expression is invariant under $f \mapsto -f$).
 
-Each progression is counted once, by its first term and positive common difference. This is
-`monoCount 4 n c` in google-deepmind/formal-conjectures
-(`FormalConjectures/ErdosProblems/1186.lean`, commit `54914c8e4fcb429392af49d784274db329ae9feb`),
-with $\pm1$ in place of the Boolean colouring $c$, and
-
-$$\delta_4 = \liminf_{n \to \infty} \frac{\min_f M(f)}{n^2}$$
-
-is `δ 4` there. There are about $n^2/6$ four-term progressions in $[n]$. A random colouring gives
-$\delta_4 \le 1/48$, and Lu and Peng's periodic colouring gives $\delta_4 \le 1/72$.
-
-**Theorem.** Let $\beta = 49398367/16986931200$. For every $n$ divisible by
-$48 \cdot 1920 = 92160$ and every $f : [n] \to \{\pm1\}$,
-
-$$M(f) \ \ge\ \beta n^2 - \tfrac{15}{32}\, n .$$
-
-Consequently $\delta_4 \ge \beta$.
+A *placement* of $P$ in $[n]$ is a pair of integers $(x_0, D)$ with $x_0 \ge 1$, $D \ge 1$,
+$x_0 + (T-1)D \le n$ and $\mathrm{lo}_P\, n < D \le \mathrm{hi}_P\, n$. Its points are $x_i = x_0 + iD$.
 
 ## 2. Proof
 
-Fix weights indexed by $d \bmod 4$,
+Let $n = \Lambda B w$ with $\Lambda = 4\,\mathrm{lcm}\{j - i\}$ over all pairs used ($\Lambda = 110880$ for the final
+certificate), $B$ the number of cells, $w \ge 1$. Let $f : [n] \to \{\pm1\}$.
 
-$$\theta = (\theta_0, \theta_1, \theta_2, \theta_3) = \left(\tfrac12, \tfrac13, \tfrac49, \tfrac13\right), \qquad \bar\theta = \tfrac14 \textstyle\sum_d \theta_d = \tfrac{29}{72}.$$
+### 2.1 Coverage
 
-The argument uses $0 \le \theta_d \le 1/2$ and $\theta_1 = \theta_3$; the values themselves only
-enter the certificate. They came from a small LP and were not optimised jointly with the rest.
+A 4-AP $(a, D')$ (points $a, a + D', a + 2D', a + 3D'$) is window $(s, e)$ of a placement $(x_0, D)$ of $P$ iff
+$D' = eD$ and $a = x_0 + sD$. So for each $(P, (s,e))$ there is at most one such placement, and it can exist only if
+$e \mid D'$, $\mathrm{lo}_P < D'/(en) \le \mathrm{hi}_P$ and $D'/e < n/(T_P - 1)$ (the last because
+$(T_P - 1)D \le n - x_0 \le n - 1$). Hence the total weight that the 4-AP receives,
+$$\mathrm{cov}(a, D') = \sum_{P,\,(s,e):\ \text{placement exists}} w_P[(s,e), o(D'/e)],$$
+is at most $\kappa(u, r)$, the same sum over all $(P,(s,e))$ with $e \mid r$, $\mathrm{lo}_P < u/e \le \mathrm{hi}_P$,
+$u/e < 1/(T_P-1)$, where $u = D'/n$ and $r = D' \bmod 4E$, $E = \mathrm{lcm}$ of the steps $e$ (note $e \mid D'$ iff
+$e \mid r$, and then $D'/e \equiv r/e \pmod 4$). As a function of $u \in (0,1]$, $\kappa(u, r)$ is constant on each
+open interval between consecutive points of $\{e\,\mathrm{lo}_P, e\,\mathrm{hi}_P, e/(T_P-1)\}$ and at each of these
+points. `verify2.py` (`sos5.coverage_ok`) evaluates $\kappa$ exactly at one point of every such atom and every
+residue $r$, and checks $\max \kappa \le 1$.
 
-### 2.1 One monochromatic 4-AP
+Since $\mathbf 1 \ge 0$ and every window indicator of a placement is the indicator of the corresponding 4-AP,
+$$M(f) = \sum_{(a,D')} \mathbf 1_{(a,D')} \ \ge\ \sum_{(a,D')} \mathrm{cov}(a,D')\, \mathbf 1_{(a,D')}
+= \sum_P \sum_{(x_0,D)} \sum_W w_P[W, o(D)]\, \mathbf 1_W \ \ge\ C(n) + Q(f) \tag{1}$$
+by (T), with
+$$C(n) = \sum_P \sum_{(x_0, D)} c_{0,P}(o(D)), \qquad Q(f) = \sum_P \sum_{(x_0,D)} \frac1q \sum_{i<j} c_P[(i,j), o(D)]\, f(x_i) f(x_j).$$
 
-For $f_0, \dots, f_3 \in \{\pm1\}$,
+### 2.2 The constant (first O(n) term)
 
-$$\mathbf 1[f_0 = f_1 = f_2 = f_3] = \tfrac1{16}\Big(\prod_i (1+f_i) + \prod_i (1-f_i)\Big) = \tfrac18\Big(1 + \sum_{i<j} f_i f_j + f_0 f_1 f_2 f_3\Big).$$
+For a piece $P$ and $d \bmod 4$, the number of placements with a given $D$ is $g(D) = (n - (T-1)D)_+$, so
+$C(n) = \sum_P \sum_{d=0}^{3} c_{0,P}(o(d))\, S_{P,d}$ with $S_{P,d} = \sum g(D)$ over
+$D \equiv d \pmod 4$, $\mathrm{lo}_P n < D \le \mathrm{hi}_P n$. The function $g$ is nonincreasing with
+$0 \le g \le n$ on $[0, \infty)$. Let $D_1 < \dots < D_K$ be the terms ($D_{k+1} = D_k + 4$) in
+$(\alpha, \beta] = (\mathrm{lo}\,n, \mathrm{hi}\,n]$, so $D_1 \le \alpha + 4$ and $D_K > \beta - 4$. Upper bound:
+$4g(D_k) \le \int_{D_{k-1}}^{D_k} g$ for $k \ge 2$ and $4 g(D_1) \le 4n$, so $4\sum_k g(D_k) \le 4n + \int_\alpha^\beta g$.
+Lower bound: $4 g(D_k) \ge \int_{D_k}^{D_k + 4} g$, so
+$4\sum_k g(D_k) \ge \int_{D_1}^{\beta} g \ge \int_\alpha^\beta g - 4n$ (if $K = 0$ then $\beta - \alpha < 4$ and the same
+holds). Hence $|4\sum_k g(D_k) - \int_\alpha^\beta g| \le 4n$.
+Since $\frac14 \int_{\mathrm{lo} n}^{\mathrm{hi} n} g = \frac{n^2}{4} a_P$ with
+$a_P = \int_{\mathrm{lo}_P}^{\min(\mathrm{hi}_P, 1/(T-1))} (1 - (T-1)u)\,du$,
+$$C(n) \ \ge\ C_\infty n^2 - c_1 n, \qquad C_\infty = \sum_P \frac{a_P}{4} \sum_{d=0}^{3} c_{0,P}(o(d)), \quad
+c_1 = \sum_P \sum_{d=0}^3 |c_{0,P}(o(d))|.$$
+A $c_{0,P}(o)$ may be negative (in the final certificate one is: $-1/32768$, piece 8, orbit $\{2\}$); the
+estimate uses only $|S_{P,d} - \frac{n^2}{4} a_P| \le n$, so it holds for either sign.
 
-The quartic term is the obstacle. On a single 4-AP it cannot be dropped: any lower bound for the
-indicator by a polynomial of degree at most 3 has constant term at most 0. (Average over the 8
-sign patterns with $f_0 f_1 f_2 f_3 = -1$: the indicator vanishes there, and every monomial of
-degree 1 to 3 averages to 0.) This observation is also Proposition A in Sonny's note (Section 7).
+### 2.3 The kernel
 
-### 2.2 Pairing the two windows of a 5-AP
+Collecting the pairs of (1) by their points $x < y$: the pair $(i, j)$ of a placement $(x_0, D)$ has
+$y - x = mD$ with $m = j - i$. So $Q(f) = \sum_{x<y} K(x,y) f(x) f(y)$ with
+$$K(x,y) = \frac1q \sum_{m \ge 1} \sum_{d=0}^{3} \big[\,y - x \equiv m d \ (\mathrm{mod}\ 4m)\,\big]\; k_{m, o(d)}(x,y),$$
+$$k_{m,o}(x,y) = \sum_P \sum_{i:\ (i, i+m)} c_P[(i,i+m), o]\cdot \mathbf 1\big[x_0 \ge 1,\ x_0 + (T_P - 1)D \le n,\ \mathrm{lo}_P n < D \le \mathrm{hi}_P n\big],$$
+$D = (y-x)/m$, $x_0 = x - iD$. (The bracket $[y - x \equiv md \bmod 4m]$ says exactly that $m \mid y - x$ and
+$D \equiv d \bmod 4$.)
 
-Let $f_0, \dots, f_4 \in \{\pm 1\}$ be the colours along a 5-term progression, with 4-term windows
-$W_1 = (0,1,2,3)$ and $W_2 = (1,2,3,4)$. Then
+### 2.4 Cells and the cell bounds (Lemma 1)
 
-$$f_0 f_1 f_2 f_3 + f_1 f_2 f_3 f_4 = f_1 f_2 f_3 (f_0 + f_4) \ \ge\ -|f_0 + f_4| = -(1 + f_0 f_4),$$
+Split $[n]$ into $B$ cells of $N = n/B = \Lambda w$ consecutive integers and each cell into its $\Lambda$ residue
+classes mod $\Lambda$ ($w$ points each); $g(a, r) \in [-1,1]$ is the mean of $f$ on class $(a, r)$. Put
+$X = x/N$, $Y = y/N$; $x$ is in cell $a$ iff $X \in (a, a+1]$. With $m \mid y - x$ the four conditions in $k_{m,o}$
+are, in these coordinates,
 
-so
+1. $x_0 \ge 1$ $\iff$ $\ell_1 := (m+i)X - iY > 0$ (as $x_0 = N\ell_1/m$ is an integer); tested as $\ell_1 \ge 0$;
+2. $x_0 + (T-1)D \le n$ $\iff$ $(m+i-T+1)X + (T-1-i)Y \le mB$ (exact);
+3. $D > \mathrm{lo}\, n$ $\iff$ $\ell_3 := Y - X > mB\,\mathrm{lo}$; tested as $\ge$ (imposed only if $\mathrm{lo} > 0$);
+4. $D \le \mathrm{hi}\, n$ $\iff$ $Y - X \le mB\,\mathrm{hi}$ (exact).
 
-$$\mathbf 1_{W_1} + \mathbf 1_{W_2} \ \ge\ \tfrac18\Big(1 + \sum_{0 \le i < j \le 4} c_{ij} f_i f_j\Big) \tag{I5}$$
+For cells $a \le b$ let $R_{ab}$ be the closed square $[a,a+1]\times[b,b+1]$, or for $a = b$ the closed triangle
+with corners $(a,a), (a,a+1), (a+1,a+1)$. A term $(P, i, m)$ is *full* on $(a,b)$ if all tested conditions hold at
+all corners of $R_{ab}$, *out* if some tested condition fails strictly at all corners, *maybe* otherwise. Full adds
+$c$ to $\mathrm{lo}_{m,o}(a,b)$ and $\mathrm{hi}_{m,o}(a,b)$; maybe adds $\min(c,0)$ and $\max(c,0)$; out adds 0
+(`sos5.build_kernels`; symmetric extension to $a > b$).
 
-with $c_{04} = -1$, $c_{12} = c_{13} = c_{23} = 2$, and $c_{ij} = 1$ for the other six pairs
-($\sum |c_{ij}| = 13$). (I5) holds on all 32 sign patterns, with equality in some. Pairing the
-two windows of a 5-AP is close to what Wolf and Lu–Peng do in $\mathbb Z_p$; we don't claim it as
-new.
+**Lemma 1.** For all $x < y$ with $m \mid y - x$, $x$ in cell $a$, $y$ in cell $b$:
+$\mathrm{lo}_{m,o}(a,b) \le k_{m,o}(x,y) \le \mathrm{hi}_{m,o}(a,b)$, with no exceptions.
 
-### 2.3 Summing over all 5-APs
+*Proof.* $(X,Y) \in R_{ab}$ (for $a = b$ since $X < Y$). All constraints are linear, so a tested condition that
+holds (fails strictly) at all corners holds (fails strictly) on $R_{ab}$. *Out:* the failing tested condition is
+implied by the discrete one, so the discrete one fails; the term is 0. *Full:* conditions 2 and 4 are the discrete
+ones. For 1 with $i \ge 1$, $\ell_1$ has gradient $(m+i, -i)$, both components nonzero, so on the square its minimum
+is attained only at the corner $(a, b+1)$, and on the triangle only at $(a, a+1)$; both have $X = a$, which no point
+of cell $a$ has. So $\ell_1 > \min \ge 0$ at every point $(x/N, y/N)$ of the cell pair. For $i = 0$, $\ell_1 = mX > 0$.
+For 3 (only if $\mathrm{lo} > 0$): on the square $\ell_3$ has its minimum only at $(a+1, b)$, which has $Y = b$, again
+not attained by points of cell $b$; so $\ell_3 > mB\,\mathrm{lo}$ there. A diagonal triangle is never full for
+condition 3, because $\ell_3 = 0 < mB\,\mathrm{lo}$ at $(a,a)$. So the term equals $c$ at every point. *Maybe:* the
+term is $0$ or $c$. Sum over the terms. $\square$
 
-A 5-AP in $[n]$ is a pair $(x_0, D)$ with $x_0 \ge 1$, $D \ge 1$, $x_0 + 4D \le n$. Give it weight
-$\theta_{D \bmod 4}$ and sum (I5) over all of them. A 4-AP $(a, D)$ is the first window of the
-5-AP $(a, D)$ and the second window of $(a - D, D)$, and of no other 5-AP, so its total weight on
-the left is at most $2\theta_{D \bmod 4} \le 1$. Since indicators are nonnegative,
+`check2.py` tests Lemma 1 against the exact discrete kernel on sampled pairs, including pairs on every constraint
+line ($x_0 \in \{0,1,2\}$, $x_0 + (T-1)D \in \{n-1, n, n+1\}$, $D$ next to $\mathrm{lo}\,n$ and $\mathrm{hi}\,n$).
 
-$$M(f) \ \ge\ \tfrac18 \big(\Theta_n + Q(f)\big), \qquad \Theta_n = \sum_{(x_0, D)} \theta_{D \bmod 4}, \qquad Q(f) = \sum_{x<y} K(x,y)\, f(x) f(y), \tag{1}$$
+### 2.5 Discretisation error
 
-where, for $x < y$,
+Let $\mathrm{mid} = (\mathrm{lo} + \mathrm{hi})/2$ and $K_{\mathrm{grid}}(x,y) = \frac1q\sum_{m}\sum_d [y-x \equiv md \bmod 4m]\, \mathrm{mid}_{m,o(d)}(a_x, a_y)$
+for all $x, y$. Because $\mathrm{lo}, \mathrm{hi}$ depend on $d$ only through its orbit, $\sum_{d \in o}[\delta \equiv md \bmod 4m]$
+is even in $\delta$, so $K_{\mathrm{grid}}$ is symmetric and depends only on the classes of $x$ and $y$. For two cells,
+$\sum_{x \in a, y \in b} [y - x \equiv md \bmod 4m] = N^2/(4m)$ (as $4m \mid N$), and for $a = b$ the pairs $x < y$
+carry at most half of the orbit sum (by evenness; the pairs $x = y$ are left out). With Lemma 1,
+$$\sum_{x<y} |K - K_{\mathrm{grid}}| \le \frac{n^2}{2} E_{\mathrm{cut}}, \qquad
+E_{\mathrm{cut}} = \sum_{m} \sum_{d=0}^{3} \frac{1}{4m} \sum_{a,b} \frac{(\mathrm{hi} - \mathrm{lo})_{m,o(d)}(a,b)}{2 q B^2}. \tag{2}$$
 
-$$K(x,y) = \sum_{m=1}^{4} T_m(y - x)\, k_m(x,y), \qquad T_m(\delta) = \sum_{d=0}^{3} \theta_d \,\big[\delta \equiv m d \ (\mathrm{mod}\ 4m)\big],$$
+### 2.6 Characters mod Λ (Lemma 2)
 
-$$k_m(x,y) = \sum_{i=0}^{4-m} c_{i,i+m}\, \mathbf 1\big[x_0 \ge 1,\ x_0 + 4D \le n\big], \qquad D = \tfrac{y-x}{m},\quad x_0 = x - iD.$$
+$\sum_{x,y} K_{\mathrm{grid}}(x,y) f(x) f(y) = w^2 g^{\mathsf T} G g$ with $G = \sum_{m,o} (\mathrm{mid}_{m,o}/q) \otimes C_{m,o}$,
+$C_{m,o}[r][s] = \sum_{d \in o} [s - r \equiv md \bmod 4m]$, a symmetric $\Lambda \times \Lambda$ circulant. On the
+character $r \mapsto e(tr/\Lambda)$ it has eigenvalue
+$\sum_{d\in o}\sum_{j} e\big(t(md + 4mj)/\Lambda\big) = \Lambda\, w_{m,o}(t)$ with
+$$w_{m,o}(t) = \frac{[\Lambda \mid 4mt]}{4m} \sum_{d \in o} \cos\frac{2\pi u d}{4}, \qquad u = \frac{4mt}{\Lambda}.$$
+All these circulants are diagonalised by one real orthonormal Fourier basis, so $G \simeq \bigoplus_t \Lambda K_t$ with
+$K_t = \sum_{m,o} w_{m,o}(t)\,\mathrm{mid}_{m,o}/q$ ($B \times B$). In exact form $K_t = N_t / (2 q D_n)$ with integer
+$N_t = \sum (D_n w_{m,o}(t))(\mathrm{lo} + \mathrm{hi})_{m,o}$, $D_n$ the common denominator of the $w$'s.
 
-Here the pair $(x, y)$ sits at positions $i < j = i + m$ of the 5-AP $(x_0, D)$. The factor
-$T_m(y-x)$ is nonzero only if $m \mid y - x$, and then it equals $\theta_{D \bmod 4}$.
+**Lemma 2.** If $\mu \ge 0$ and $K_t + \mathrm{diag}(\mu) \succeq 0$ for every $t$ with a nonzero weight vector, then
+$\sum_{x,y} K_{\mathrm{grid}} f f \ge -(n/B)^2 \sum_a \mu_a$.
 
-**First $O(n)$ term.** For $4 \mid n$, $\Theta_n \ge \bar\theta n^2/8 - n/2$. Indeed, with
-$N = n/4$, $\Theta_n = \sum_{D=1}^{N-1} \theta_{D \bmod 4} \cdot 4(N - D)$. Replacing $\theta$ by
-$\bar\theta$ gives $\bar\theta(n^2/8 - n/2)$. For the rest, let
-$\varepsilon_d = \theta_d - \bar\theta = (7, -5, 3, -5)/72$. By Abel summation
-$\sum_{D=1}^{N-1} \varepsilon_D (N - D) = \sum_{k=1}^{N-1} P_k$, where the partial sums
-$P_k = \sum_{D \le k} \varepsilon_D$ cycle through $(-5, -2, -7, 0)/72$, so this is at least
-$-\tfrac{7}{72}(N - 1)$. Altogether
-$\Theta_n \ge \bar\theta n^2/8 - \big(\tfrac{29}{144} + \tfrac{14}{144}\big) n \ge \bar\theta n^2/8 - n/2$.
+*Proof.* As in version 1: $G + \Lambda\,\mathrm{diag}(\mu)\otimes I_\Lambda \simeq \bigoplus_t \Lambda(K_t + \mathrm{diag}\,\mu) \succeq 0$
+(zero weight vectors need only $\mu \ge 0$), so $g^{\mathsf T} G g \ge -\Lambda \sum_{a,r} \mu_a g(a,r)^2 \ge -\Lambda^2 \sum_a \mu_a$;
+multiply by $w^2$, $\Lambda w = n/B$. $\square$
 
-Why the weights depend on $D \bmod 4$: with constant $\theta$ the method gives nothing, because the
-period-4 colouring $+ + - - + + - - \cdots$ makes the leading term of $\Theta_n + Q(f)$ vanish.
+### 2.7 Putting it together (second O(n) term)
 
-### 2.4 Cells, residues, and the cell bounds
+$\sum_{x<y} K_{\mathrm{grid}} f f = \frac12\big(\sum_{x,y} K_{\mathrm{grid}} ff - \sum_x K_{\mathrm{grid}}(x,x)\big)$ and
+$K_{\mathrm{grid}}(x,x) = \frac1q\sum_m \mathrm{mid}_{m,\{0\}}(a_x,a_x)$, so $|K_{\mathrm{grid}}(x,x)| \le \kappa_0 :=
+\frac1q \sum_P \sum_{i<j} |c_P[(i,j),\{0\}]|$. With (1), 2.2, (2) and Lemma 2,
+$$M(f) \ \ge\ \Big(C_\infty - \tfrac12\big(\textstyle\sum_a \mu_a / B^2 + E_{\mathrm{cut}}\big)\Big) n^2 - \big(c_1 + \tfrac{\kappa_0}{2}\big) n
+= \beta_2 n^2 - O(n)$$
+for every $n \equiv 0 \pmod{\Lambda B}$ and every $f$. These are the only $O(n)$ terms: the ends of $[n]$ and the
+range boundaries are inside the exact conditions of $k_{m,o}$, and Lemma 1 has no exceptional points.
 
-From now on $n = 48 B w$ with $B = 1920$ and $w \ge 1$. Split $[n]$ into $B$ cells of $48w$
-consecutive integers, cell $a$ being $\{48wa + 1, \dots, 48w(a+1)\}$ for $0 \le a < B$, and each
-cell into its 48 residue classes mod 48. Each class $(a, r)$ has exactly $w$ points. Let
-$g(a, r) \in [-1, 1]$ be the mean of $f$ over class $(a, r)$.
-
-Since $4m \mid 48$ for $m = 1, 2, 3, 4$, the factor $T_m(y - x)$ depends only on the residues of
-$x$ and $y$ mod 48. The other factor $k_m$ is a step function of the rescaled coordinates
-$X = x/(48w)$, $Y = y/(48w)$; note $x \in$ cell $a$ iff $X \in (a, a+1]$. In these coordinates
-the two conditions in $k_m$ are linear:
-
-- $x_0 \ge 1$ is $(m+i)X - iY \ge m/(48w)$, which we relax to $(m+i)X - iY \ge 0$;
-- $x_0 + 4D \le n$ is $(m+i-4)X + (4-i)Y \le mB$, kept exactly.
-
-For each pair of cells $a \le b$, take the closed square $[a, a+1] \times [b, b+1]$, or for
-$a = b$ the closed triangle with corners $(a,a), (a, a+1), (a+1, a+1)$ (the part with
-$X \le Y$). For each term $(m, i)$, evaluate the two (relaxed) conditions at its corners and
-call the term
-
-- *full* if both hold at every corner: it adds $c_{i,i+m}$ to both $\mathrm{lo}_m(a,b)$ and $\mathrm{hi}_m(a,b)$;
-- *out* if one condition fails strictly at every corner: it adds 0;
-- *maybe* otherwise: it adds $\min(c_{i,i+m}, 0)$ to $\mathrm{lo}_m(a,b)$ and $\max(c_{i,i+m}, 0)$ to $\mathrm{hi}_m(a,b)$.
-
-Extend $\mathrm{lo}_m, \mathrm{hi}_m$ symmetrically to $a > b$. These are integer $B \times B$
-matrices (`sos4.build_kernels`).
-
-**Lemma 1.** For all $x < y$ with $m \mid y - x$, $x$ in cell $a$ and $y$ in cell $b$:
-$\mathrm{lo}_m(a,b) \le k_m(x,y) \le \mathrm{hi}_m(a,b)$. There are no exceptional points.
-
-*Proof.* The point $(X, Y)$ lies in the square, and when $a = b$ in the triangle, since $X < Y$.
-Both conditions are linear, so "full" means they hold on the whole closed region and "out" means
-one of them fails on all of it (and then the stricter discrete condition fails too). The second
-condition is exactly the discrete one. The first relaxes $x_0 \ge 1$ to $x_0 \ge 0$; as $x_0$ is
-an integer here, the two differ only on the line $x_0 = 0$. For $i = 0$, $x_0 = x \ge 1$ anyway.
-For $i \ge 1$ the linear form $(m+i)X - iY$ has both gradient components nonzero, so on the
-square or the triangle its minimum is attained only at the corner $(a, b+1)$. In a full cell that
-minimum is $\ge 0$, so $x_0 = 0$ can only happen at that corner, which has $X = a$ and is not of
-the form $x/(48w)$ with $x$ in cell $a$. So in full and out cells the relaxed and discrete
-conditions agree at every relevant point, and in maybe cells the interval covers both values.
-Sum over $i$. $\square$
-
-Let $\mathrm{mid}_m = (\mathrm{lo}_m + \mathrm{hi}_m)/2$, and for all $x, y \in [n]$ (also
-$x \ge y$) put
-
-$$K_{\mathrm{grid}}(x, y) = \sum_{m=1}^{4} T_m(y - x)\, \mathrm{mid}_m(a_x, a_y),$$
-
-where $a_x$ is the cell of $x$. It is symmetric and depends only on the classes of $x$ and $y$.
-
-### 2.5 The discretisation error
-
-By Lemma 1 and $T_m \ge 0$, for $x < y$,
-$|K(x,y) - K_{\mathrm{grid}}(x,y)| \le \sum_m T_m(y-x)\,(\mathrm{hi}_m - \mathrm{lo}_m)(a_x, a_y)/2$.
-For two cells $a, b$,
-
-$$\sum_{x \in a,\ y \in b} T_m(y - x) = w^2 \sum_{r, s \bmod 48} T_m(s - r) = w^2 \cdot 48 \cdot \frac{48\,\bar\theta}{m} = \Big(\frac{n}{B}\Big)^2 \frac{\bar\theta}{m},$$
-
-since each $d$ contributes $48/(4m)$ residues $\delta \bmod 48$. For $a = b$ only pairs $x < y$
-count, at most half of this. Hence
-
-$$\sum_{x<y} |K - K_{\mathrm{grid}}| \ \le\ \frac{n^2}{2}\, E_{\mathrm{cut}}, \qquad E_{\mathrm{cut}} = \bar\theta \sum_{m=1}^{4} \frac1m \sum_{a,b=0}^{B-1} \frac{(\mathrm{hi}_m - \mathrm{lo}_m)(a,b)}{2B^2}. \tag{2}$$
-
-For $B = 1920$, $E_{\mathrm{cut}} = 1762069/530841600 \approx 0.0033194$.
-
-### 2.6 The grid form, diagonalised by characters mod 48
-
-$$\sum_{x, y \in [n]} K_{\mathrm{grid}}(x,y) f(x) f(y) = w^2\, g^{\mathsf T} G\, g, \qquad G = \sum_{m=1}^{4} \mathrm{mid}_m \otimes C_m,$$
-
-where $C_m = (T_m(s - r))_{r,s}$ is a $48 \times 48$ circulant. Because $\theta_1 = \theta_3$, each
-$T_m$ is even, so the $C_m$ are real symmetric circulants, all diagonalised by one real
-orthonormal Fourier basis. On frequency $t \bmod 48$, $C_m$ has eigenvalue $48\, w_m(t)$ with
-
-$$w_m(t) = \Big[\tfrac{12}{m} \,\Big|\, t\Big] \cdot \frac{1}{4m} \sum_{d=0}^{3} \theta_d \cos\frac{2\pi u d}{4}, \qquad u = \frac{tm}{12}.$$
-
-So $G$ is orthogonally similar to $\bigoplus_t 48 K_t$, where $K_t = \sum_m w_m(t)\,\mathrm{mid}_m$
-is $B \times B$. Only nine weight vectors occur: zero (for the 24 values of $t$ not listed) and
-
-| $t \bmod 48$ | $w_1$ | $w_2$ | $w_3$ | $w_4$ |
-|---|---|---|---|---|
-| 0 | 29/72 | 29/144 | 29/216 | 29/288 |
-| 24 | 5/72 | 29/144 | 5/216 | 29/288 |
-| 12, 36 | 1/72 | 5/144 | 1/216 | 29/288 |
-| 6, 18, 30, 42 | 0 | 1/144 | 0 | 5/288 |
-| 16, 32 | 0 | 0 | 29/216 | 0 |
-| 8, 40 | 0 | 0 | 5/216 | 0 |
-| 4, 20, 28, 44 | 0 | 0 | 1/216 | 0 |
-| 3, 9, 15, 21, 27, 33, 39, 45 | 0 | 0 | 0 | 1/288 |
-
-**Lemma 2.** If $\mu \in \mathbb R^B$, $\mu \ge 0$, and $K_t + \mathrm{diag}(\mu) \succeq 0$ for
-each of the eight nonzero weight vectors, then
-$\sum_{x,y} K_{\mathrm{grid}}(x,y) f(x) f(y) \ge -(n/B)^2 \sum_a \mu_a$.
-
-*Proof.* The same basis turns $\mathrm{diag}(\mu) \otimes I_{48}$ into
-$\bigoplus_t \mathrm{diag}(\mu)$, so
-$G + 48\, \mathrm{diag}(\mu) \otimes I_{48} \simeq \bigoplus_t 48 (K_t + \mathrm{diag}\,\mu) \succeq 0$
-(for the zero vector this is $\mu \ge 0$). Hence
-$g^{\mathsf T} G g \ge -48 \sum_{a,r} \mu_a\, g(a,r)^2 \ge -48^2 \sum_a \mu_a$, using $\mu \ge 0$
-and $g^2 \le 1$. Multiply by $w^2$ and use $48w = n/B$. $\square$
-
-$\mu \ge 0$ is really needed: cell averages only satisfy $g^2 \le 1$, not $g^2 = 1$.
-
-### 2.7 Putting it together
-
-**Second $O(n)$ term.** Passing from all ordered pairs to $x < y$,
-
-$$\sum_{x<y} K_{\mathrm{grid}}(x,y) f(x) f(y) = \tfrac12\Big(\sum_{x,y} K_{\mathrm{grid}}(x,y) f(x) f(y) - \sum_x K_{\mathrm{grid}}(x,x)\Big),$$
-
-and $|K_{\mathrm{grid}}(x,x)| \le \theta_0 \sum_{i<j} |c_{ij}| = 13/2$ (only $T_m(0) = \theta_0$
-appears, and $|\mathrm{mid}_m| \le \sum_i |c_{i,i+m}|$). So the diagonal costs at most $13n/4$.
-With Lemma 2 and (2),
-
-$$Q(f) \ \ge\ -\frac{n^2}{2}\Big(\frac{\sum_a \mu_a}{B^2} + E_{\mathrm{cut}}\Big) - \frac{13n}{4}.$$
-
-With (1) and the first $O(n)$ term,
-
-$$M(f) \ \ge\ \frac18\Big[\frac{\bar\theta}{8} n^2 - \frac{n}{2} - \frac{n^2}{2}\Big(\frac{\sum_a \mu_a}{B^2} + E_{\mathrm{cut}}\Big) - \frac{13n}{4}\Big] = \beta n^2 - \frac{15}{32} n,$$
-
-$$\beta = \frac18\Big[\frac{29}{576} - \frac12\Big(\frac{\sum_a \mu_a}{B^2} + E_{\mathrm{cut}}\Big)\Big].$$
-
-The certificate gives $\sum_a \mu_a / B^2 = 3598873/70778880 \approx 0.0508467$; with
-$E_{\mathrm{cut}}$ from 2.5 this is exactly $\beta = 49398367/16986931200$. These are the only two
-$O(n)$ terms: the ends of $[n]$ are built into the exact conditions of $k_m$, and Lemma 1 has no
-exceptional points.
-
-### 2.8 All $n$
+### 2.8 All n
 
 $\min_f M(f)$ is nondecreasing in $n$ (restrict a colouring of $[n+1]$ to $[n]$). If
-$92160\, j \le n < 92160\,(j+1)$, then
+$\Lambda B j \le n < \Lambda B (j+1)$, then
+$$\frac{\min_f M_n(f)}{n^2} \ \ge\ \frac{\min_f M_{\Lambda B j}(f)}{(\Lambda B j)^2}\Big(\frac{j}{j+1}\Big)^2,$$
+so the liminf over all $n$ is at least the liminf along multiples of $\Lambda B$, which is at least $\beta_2$ by 2.7.
+Hence $\delta_4 \ge \beta_2$. $\blacksquare$
 
-$$\frac{\min_f M_n(f)}{n^2} \ \ge\ \frac{\min_f M_{92160 j}(f)}{(92160\, j)^2}\Big(\frac{j}{j+1}\Big)^2,$$
+## 3. The certificate and the verifier
 
-so the liminf over all $n$ equals the liminf along multiples of 92160, which is at least $\beta$
-by the Theorem. $\blacksquare$
+`certs/delta4_v2_E_B3840.json` contains `scheme` (k = 4, L = 4, q = 65536 and nine pieces), `B` = 3840,
+`unit` = 14533263360, `mu_int` (3840 nonnegative integers, $\mu_a = \texttt{mu\_int}[a]/\texttt{unit}$) and `bound`.
 
-## 3. The certificate and how it is checked
+| piece | $T$ | range of $D/n$ |
+|---|---|---|
+| 1, 2 | 13 | $(0, 1/24]$, $(1/24, 1/12]$ |
+| 3, 4 | 11 | $(0, 1/20]$, $(1/20, 1/10]$ |
+| 5, 6 | 9 | $(0, 1/16]$, $(1/16, 1/8]$ |
+| 7, 8 | 7 | $(0, 1/12]$, $(1/12, 1/6]$ |
+| 9 | 5 | $(0, 1/4]$ |
 
-`certs/delta4_B1920.json` stores `problem` (`"k4"`), `B` (1920), `unit` (1728), `mu_int` (1920
-nonnegative integers, $\mu_a = \texttt{mu\_int}[a]/1728$) and `bound` (numerator and denominator
-of $\beta$). $\theta$ and the $c_{ij}$ are fixed in `sos4.py` (`scheme_k4`, `C5`), not read from
-the file.
+For each piece and orbit the file lists the window weights (fractions with denominator $2^{16}$) and the pair
+coefficients (integers, in units $1/q$). $\Lambda = 4 \cdot \mathrm{lcm}(1,\dots,12) = 110880$, so the theorem is for
+$n$ divisible by $\Lambda B = 425779200$; 24 distinct nonzero character weight vectors occur.
 
-All $w_m(t)$ have denominators dividing 864, so $N_t = \sum_m 864\, w_m(t)\,(\mathrm{lo}_m + \mathrm{hi}_m)$
-is an integer matrix and $K_t + \mathrm{diag}(\mu) = \big(N_t + \mathrm{diag}(\texttt{mu\_int})\big)/1728$.
+`verify2.py` reads only the certificate and recomputes everything (`sos5.py`, exact integers and Fractions):
 
-`verify_cert.py` uses only `B`, $\mu$ and the claimed bound from the certificate and rebuilds everything else:
+1. $k = L = 4$ (nothing else is accepted); window weights $\ge 0$; coverage $\max\kappa = 65535/65536 \le 1$ (2.1);
+2. all $c_{0,P}(o)$ by enumeration of sign patterns, and $C_\infty = 534229/83886080$ (2.2);
+3. the cell bounds $\mathrm{lo}, \mathrm{hi}$ (2.4), the integer matrices $N_t$ and $E_{\mathrm{cut}} \approx 0.0004510$ (2.5–2.6);
+4. every $\texttt{mu\_int}$ is an integer in $[0, 2^{40})$, and $N_t + \mathrm{diag}(\texttt{mu\_int}) \succeq 0$ for
+   all 24 $t$: a float Cholesky factor of $P - \tau I$ ($\tau = \lambda_{\min}/2$) is rounded to an integer matrix $\hat L$ after scaling by $S = 2^s$, and
+   $S^2 P - \hat L \hat L^{\mathsf T}$ is computed exactly in int64 (overflow excluded by asserted a-priori bounds,
+   including the row sums) and checked to be diagonally dominant with nonnegative diagonal;
+5. $\beta_2 = C_\infty - \frac12(\sum\mu/B^2 + E_{\mathrm{cut}})$ as a Fraction, equal to the stored value
+   ($\sum \mu/B^2 \approx 0.0027944$), and the explicit $O(n)$ constant: $M(f) \ge \beta_2 n^2 - 1.0590\, n$.
 
-1. It rebuilds $\mathrm{lo}_m, \mathrm{hi}_m$ in integer arithmetic, the eight weight vectors as
-   exact fractions, the integer matrices $N_t$, and $E_{\mathrm{cut}}$ as a fraction.
-2. It asserts `unit == 1728`, `len(mu_int) == B` and $\mu \ge 0$.
-3. For each $P = N_t + \mathrm{diag}(\texttt{mu\_int})$ it proves $P \succeq 0$ exactly. A
-   floating-point Cholesky factor $L$ of $P - 64I$ is only a hint. With
-   $\hat L = \mathrm{round}(2^{15} L)$ (integers) it computes $E = 2^{30} P - \hat L \hat L^{\mathsf T}$
-   in int64, after a-priori overflow checks, and checks that $E$ is symmetric and diagonally
-   dominant with nonnegative diagonal. Then $E \succeq 0$ (Gershgorin), so
-   $P = (E + \hat L \hat L^{\mathsf T})/2^{30} \succeq 0$.
-4. It recomputes $\beta$ as a fraction from $\sum \mu$ and $E_{\mathrm{cut}}$ and asserts that it
-   equals the stored value.
+Run time about 15 minutes, peak memory about 3 GB (log: `certs/verify_E_B3840_log.txt`). The smallest float
+eigenvalue of $K_t + \mathrm{diag}\,\mu$ is $0.05$ (the generator's margin) for $t = 0$ and well above it for the others (see the log).
 
-The binding matrix is $t = 0$: the float smallest eigenvalue of $K_0 + \mathrm{diag}(\mu)$ is
-about 0.1 in units of $1/1728$, and the other seven have at least 5.7 units to spare. In the
-review, lowering every $\mu_a$ by 180 units (just below PSD) was rejected, lowering by 100 still
-verified, and a wrong bound, a negative $\mu_a$ or a wrong unit were all rejected.
+How the data were found (none of it needs to be trusted): `joint2.py` solves one SDP at $B = 96$ over the window
+weights, pair coefficients, $c_0$'s and $\mu$ together, with area-fraction kernels and the exact cut cost at
+$B = 3840$ as an L1 penalty on the coefficients; `make2.py scheme` rounds weights down and coefficients to
+multiples of $2^{-16}$; `make2.py mu` re-solves for $\mu$ at $B_0 = 192$ on the rigorous midrange kernels;
+`make2.py cert` repeats each $\mu_a$ 20 times (times 20), shifts by the worst float eigenvalue plus 0.05, and rounds up.
 
-How $\mu$ was found (none of this needs to be trusted): `sos4.py` solves
-$\min \sum \mu$ subject to $K_t + \mathrm{diag}(\mu) \succeq 0$, $\mu \ge 0$ with SCS at $B = 192$
-(about a minute). `gen_cert.py` lifts the solution to $B = 1920$ (each entry repeated 10 times and
-multiplied by 10), shifts it by the most negative floating-point eigenvalue plus a margin of 0.1,
-and rounds up to integers in units of $1/1728$.
+Smaller certificates with the same code: scheme D (no 13-AP pieces, $\Lambda = 10080$) gives
+$45330644836273/9740985827328000 \approx 0.0046536$ at $B = 3840$ (`certs/delta4_v2_D_B3840.json`, about 10 min to
+verify); scheme C (no 11-AP pieces, $\Lambda = 3360$) gives $963738242597/216466351718400 \approx 0.0044521$ at $B = 3840$ and $39458208559/9277129359360 \approx 0.0042533$ at
+$B = 1920$ (48 s to verify); scheme A (7-AP and 5-AP only) gives $418983612781/115964116992000 \approx 0.0036130$ at
+$B = 1920$ (the C and A certificates are not included here). On version 1's scheme, `verify2.py` reproduces version
+1's bound $49398367/16986931200$ exactly: `certs/delta4_v1_in_v2_format_B1920.json` is version 1's inequality written
+as one piece ($T = 5$, $D/n \in (0, 1]$, window weights $\theta_d$, $q = 144$) with version 1's published $\mu$, and
+takes about 20 seconds.
 
-## 4. How to reproduce
+## 4. Sanity checks
 
-From the folder that holds the code (`verify_cert.py`, `sos4.py`, `certs/`), with Python 3 and
-numpy:
+- **Version 1 reproduced.** Written in the v2 format, version 1's scheme gives exactly version 1's character
+  spectra and $E_{\mathrm{cut}}$ (as `sos4.py`), and `verify2.py` re-certifies $49398367/16986931200$ from the
+  published $\mu$. The memory-light matrix builder used at $B = 3840$ agrees entry by entry with the full one
+  ($B = 48, 96$).
+- **Independent finite-$n$ check** (`check2.py`, its own placement, kernel and $c_0$ code, not `sos5.py`; logs
+  `certs/check2_E_log.txt` and `certs/check2_E_n960_log.txt`): for
+  $n = 240, 480, 960$, coverage by direct count over all 4-APs (max $0.999985$); $M(f) \ge C(n) + Q(f)$ on 60
+  colourings each (random, periodic, block, greedy minimisers of the right side); finite-$n$ SDP bound $0.003268$
+  at $n = 240$ (version 1: $0.001650$); the smallest right side found by local search is $0.003985\,n^2$,
+  $0.004740\,n^2$, $0.005043\,n^2$ at $n = 240, 480, 960$: increasing with $n$ and above $\beta_2$ at $n = 960$
+  (at $n = 480$ it is $6 \cdot 10^{-6}$ below, within the $O(n)$ terms, e.g. $C(480)/480^2 = 0.006302$ against
+  $C_\infty = 0.006369$).
+- **Lemma 1 against the exact kernel:** $10.75$ million sampled (pair, $m$, orbit) checks at $B = 1920$,
+  $n = \Lambda B$ and $2\Lambda B$, including pairs on every constraint line; no violations (scheme D: $6.16$ million).
+- **$k = 3$.** For $k = 3$ the indicator of a monochromatic 3-AP is already quadratic, so longer templates can only
+  add valid inequalities on non-AP triples. Numerically they never bind (the joint SDP value at $B = 48$ is
+  $0.052473$ with or without 4-, 5- and 7-AP templates). So $k = 3$ neither validates nor refutes the template
+  device: it removes loss in the quartic-to-quadratic step, which only exists for $k \ge 4$. The $k = 3$ gap
+  ($0.0519$ certified vs $117/2192$) is the gap of the diagonal (Shor) relaxation itself, which version 2 does not
+  touch either.
 
-```
-python -m venv .venv
-.venv/bin/pip install numpy
-.venv/bin/python verify_cert.py certs/delta4_B1920.json
-```
+## 5. Where the slack is
 
-Expected output, in about 20 seconds on a laptop:
+- Longer templates keep helping but less each time (joint SDP at $B = 48$, same penalty: 5+7 → +9 → +11 → +13
+  adds about $0.0004$, $0.0002$, $0.00014$). The certified value moved $0.003613 \to 0.004452 \to 0.004654 \to
+  0.004746$ (schemes A, C, D, E).
+- About $0.0005$ is lost between the $\mu$-SDP value at $B_0 = 192$ ($0.005223$) and the certificate: lifting
+  $\mu$ by repetition ($0.00025$) and the cut cells ($0.00023$). A direct solve at larger $B$, or exact lattice
+  counts in cut cells, would recover part of it.
+- The relaxation of the quadratic part is still the diagonal (Shor) one, which for $k = 3$ is known to stall about
+  3% below the truth; a stronger relaxation would add to this, not replace it.
+- Weights depending on the position $x_0/n$ (not only on $D/n$ and $D \bmod 4$) were not tried.
 
-```
-  character matrix 1/8: PSD certified = True
-  ...
-  character matrix 8/8: PSD certified = True
-E_cut = 0.003319, sum(mu)/B^2 = 0.050847
-VERIFIED: delta_4 >= 49398367/16986931200 = 0.0029080
-```
+## 6. Prior work
 
-Optional, needs `cvxpy` and `scs`:
+**In print.** The only lower bound for $\delta_4$ on $[n]$ we found in the literature is the van der Waerden double
+count: since $W(2, 4) = 35$, $\delta_4 \ge 1/35^3 = 1/42875 \approx 2.33 \cdot 10^{-5}$ (Butler, Costello and Graham
+2010, Fact 1; restated by Lu and Peng 2012, arXiv:1107.2888). Lu and Peng also give the upper bound $1/72$ and lower
+bounds in $\mathbb Z_p$, which do not transfer to $[n]$.
 
-- `verify_cert.py certs/delta3_B1920.json`: the same pipeline for $k = 3$ (numpy only).
-- `check_bruteforce.py 240`: an independent finite-$n$ check that does not import `sos4.py`.
-- Regenerating a certificate: `SAVE_MU=mu0.npy python sos4.py k4 192`, then
-  `python gen_cert.py k4 mu0.npy 10 new_cert.json`. SCS output varies a little between runs and
-  platforms, so a regenerated certificate can differ in the last digits.
-
-Tested with Python 3.13 and numpy 2.5 (cvxpy 1.9, SCS 3.3 for the optional parts).
-
-## 5. Sanity checks
-
-- **$k = 3$.** The same pipeline (here $\mathbf 1 = (1 + f_0f_1 + f_0f_2 + f_1f_2)/4$ exactly, no
-  pairing needed) certifies $\delta_3 \ge 1530703/29491200 \approx 0.051904$. That is between
-  Parrilo–Robertson–Saracino's lower bound $1675/32768 \approx 0.051117$ and the true value
-  $117/2192 \approx 0.053376$, so the normalisation is right (a factor 2 slip would land outside
-  that window). It does not reach the true value: the diagonal relaxation used here stalls near
-  0.052, where stronger relaxations (Snively's) get 0.05336. Expect real slack in the $k = 4$
-  number too.
-- **Finite $n$.** `check_bruteforce.py` checks (1) on 83 colourings (random, periodic, block,
-  greedy minimisers) for $n = 240, 480$, and solves the SDP on the full $n \times n$ kernel:
-  $0.001650$ at $n = 240$ and $0.002437$ at $n = 480$, consistent with the certified constant.
-- **Independent review.** It checked (1) exactly on every colouring of $[n]$ for
-  $n = 5, \dots, 18$; Lemma 1 against the exact discrete kernel (no violations for several small
-  $(B, w)$, and none on 1.78 million sampled pairs at $B = 1920$ including all boundary lines);
-  the spectrum identity behind Lemma 2 numerically (no stray factor 2 or 48); and a local search
-  on the right side of (1), which never went below $0.003066\, n^2$.
-
-## 6. What is and is not verified
-
-- **Verified by computer, exactly:** given the cell bounds and weights that `sos4.py` builds, the
-  eight integer matrices are PSD, $\mu \ge 0$, and the bound is the stated fraction. Arithmetic is
-  numpy int64 with overflow guards, plus Python fractions.
-- **Paper proof, reviewed but not machine-checked:** the reduction in Section 2, namely (1),
-  Lemma 1, (2), Lemma 2, the two $O(n)$ terms and the passage to all $n$. The verifier also relies
-  on `sos4.py` building the cell bounds and weights correctly; the review rebuilt both with
-  independent code and found exact agreement.
-- **Not done:** no Lean formalisation, no human referee, no peer review.
-- **Scope:** this is about $k = 4$ only. It says nothing new about the order of $\delta_k$ as
-  $k \to \infty$ (the main question in the formal-conjectures statement), and nothing about
-  $\mathbb Z_p$.
-
-## 7. Prior work
-
-**In print.** The only lower bound for $\delta_4$ on $[n]$ we found in the literature is the van
-der Waerden double count: since $W(2, 4) = 35$, $\delta_4 \ge 1/35^3 = 1/42875 \approx 2.33 \cdot 10^{-5}$
-(Butler, Costello and Graham 2010, Fact 1; restated by Lu and Peng 2012, arXiv:1107.2888). Lu and
-Peng also give the upper bound $1/72$ and lower bounds in $\mathbb Z_p$, which do not transfer to
-$[n]$.
-
-**Earlier unrefereed bounds**, all of which we only learned about after a search on 2026-12-17:
+**Earlier unrefereed bounds** (found in a search on 2026-12-17):
 
 | Date | Who, where | Bound on $\delta_4$ | Method |
 |---|---|---|---|
 | 2026-11-28 | Sonny, Zenodo [10.5281/zenodo.24632700](https://doi.org/10.5281/zenodo.24632700) | $1230461/9531180832 \approx 1.29 \cdot 10^{-4}$ (about $4.71 \cdot 10^{-4}$ conditional on externally computed window minima) | windows of length 35, exact replay, partial Lean |
 | 2026-11-29 | @Katsurado, Left to Solve desk note on `Erdos1186.erdos_1186` | $1483/2333100 \approx 6.36 \cdot 10^{-4}$ | exhaustive check that every 2-colouring of 41 points has at least 7 monochromatic 4-APs, plus weighted window charging |
 | 2026-12-15 | @kimihiro64, Left to Solve desk note on `Erdos1186.erdos_1186` | $5/2592 \approx 0.001929$ | positivity of weighted pair correlations plus a 7-point parity inequality, weights by the 2-adic valuation of $d$; a paper proof, no Lean |
+| 2026-12-17 | version 1 of this repository ([v1/PROOF.md](v1/PROOF.md)) | $49398367/16986931200 \approx 0.0029080$ | the 5-AP frame pair, weights by $d \bmod 4$, diagonal SDP certificate checked in exact arithmetic |
 
-As far as we know, @kimihiro64's $5/2592$ was the best bound before this one, and it is also the
-closest to our argument: a parity inequality on a longer progression template, then positivity of
-the quadratic part. Sonny's Proposition A is the remark at the end of 2.1. Our
-$49398367/16986931200 \approx 0.0029080$ improves $5/2592$ by a factor of about 1.51 (and the
-printed $1/42875$ by about 125). The ideas aren't new; what's new is the semidefinite treatment of
-the quadratic part, the mod-4 weights, and an exact certificate that anyone can rerun. If we
-missed something, we'd be glad to hear about it.
+@kimihiro64's argument is the closest relative of this one: a parity inequality on a longer progression template,
+then positivity of the quadratic part. Version 2 keeps version 1's semidefinite treatment of the quadratic part and
+adds several overlapping templates (5 to 13 terms) whose inequalities are optimised together with the certificate.
+$\beta_2$ is about 1.63 times version 1, 2.46 times $5/2592$ and 200 times the printed $1/42875$. If we missed
+something, we'd be glad to hear about it.
 
-For $k = 3$: Parrilo, Robertson and Saracino (2008) proved $1675/32768 \le \delta_3 \le 117/2192$
-and conjectured the upper bound is the truth; that value has since been established by
-computer-assisted proofs (Toledo; Snively).
+For $k = 3$: Parrilo, Robertson and Saracino (2008) proved $1675/32768 \le \delta_3 \le 117/2192$ and conjectured the
+upper bound is the truth; that value has since been established by computer-assisted proofs (Toledo; Snively).
 
-## 8. Where the slack is
-
-The gap to $1/72$ is large, and most of it is probably on our side. Things that should help: a
-stronger relaxation of the quadratic part (what closes $0.0519 \to 0.0534$ for $k = 3$),
-position-dependent weights and longer templates (6- and 7-term progressions), and exact areas
-instead of midpoints in cut cells (about half of $E_{\mathrm{cut}}$).
-
-*AI use: the proof, the code and the independent review were done with Claude, an AI model.*
+*AI use: the proof, the code, the checks and the two independent reviews were done with Claude, an AI model.*
