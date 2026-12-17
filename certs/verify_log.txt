@@ -1,0 +1,14 @@
+  character matrix 1/8: PSD certified = True
+  character matrix 2/8: PSD certified = True
+  character matrix 3/8: PSD certified = True
+  character matrix 4/8: PSD certified = True
+  character matrix 5/8: PSD certified = True
+  character matrix 6/8: PSD certified = True
+  character matrix 7/8: PSD certified = True
+  character matrix 8/8: PSD certified = True
+E_cut = 0.003319, sum(mu)/B^2 = 0.050847
+VERIFIED: delta_4 >= 49398367/16986931200 = 0.0029080
+  character matrix 1/2: PSD certified = True
+  character matrix 2/2: PSD certified = True
+E_cut = 0.001562, sum(mu)/B^2 = 0.083209
+VERIFIED: delta_3 >= 1530703/29491200 = 0.0519037
