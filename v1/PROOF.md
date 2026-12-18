@@ -64,7 +64,7 @@ enter the certificate. They came from a small LP and were not optimised jointly 
 
 For $f_0, \dots, f_3 \in \{\pm1\}$,
 
-$$\mathbf 1[f_0 = f_1 = f_2 = f_3] = \tfrac1{16}\Big(\prod_i (1+f_i) + \prod_i (1-f_i)\Big) = \tfrac18\Big(1 + \sum_{i<j} f_i f_j + f_0 f_1 f_2 f_3\Big).$$
+$$\mathbf 1[f_0 = f_1 = f_2 = f_3] = \tfrac1{16}\Big(\prod_i (1+f_i) + \prod_i (1-f_i)\Big) = \tfrac18\Big(1 + \sum_{i< j} f_i f_j + f_0 f_1 f_2 f_3\Big).$$
 
 The quartic term is the obstacle. On a single 4-AP it cannot be dropped: any lower bound for the
 indicator by a polynomial of degree at most 3 has constant term at most 0. (Average over the 8
@@ -80,7 +80,7 @@ $$f_0 f_1 f_2 f_3 + f_1 f_2 f_3 f_4 = f_1 f_2 f_3 (f_0 + f_4) \ \ge\ -|f_0 + f_4
 
 so
 
-$$\mathbf 1_{W_1} + \mathbf 1_{W_2} \ \ge\ \tfrac18\Big(1 + \sum_{0 \le i < j \le 4} c_{ij} f_i f_j\Big) \tag{I5}$$
+$$\mathbf 1_{W_1} + \mathbf 1_{W_2} \ \ge\ \tfrac18\Big(1 + \sum_{0 \le i < j \le 4} c_{ij} f_i f_j\Big) \qquad \text{(I5)}$$
 
 with $c_{04} = -1$, $c_{12} = c_{13} = c_{23} = 2$, and $c_{ij} = 1$ for the other six pairs
 ($\sum |c_{ij}| = 13$). (I5) holds on all 32 sign patterns, with equality in some. Pairing the
@@ -94,7 +94,7 @@ $\theta_{D \bmod 4}$ and sum (I5) over all of them. A 4-AP $(a, D)$ is the first
 5-AP $(a, D)$ and the second window of $(a - D, D)$, and of no other 5-AP, so its total weight on
 the left is at most $2\theta_{D \bmod 4} \le 1$. Since indicators are nonnegative,
 
-$$M(f) \ \ge\ \tfrac18 \big(\Theta_n + Q(f)\big), \qquad \Theta_n = \sum_{(x_0, D)} \theta_{D \bmod 4}, \qquad Q(f) = \sum_{x<y} K(x,y)\, f(x) f(y), \tag{1}$$
+$$M(f) \ \ge\ \tfrac18 \big(\Theta_n + Q(f)\big), \qquad \Theta_n = \sum_{(x_0, D)} \theta_{D \bmod 4}, \qquad Q(f) = \sum_{x< y} K(x,y)\, f(x) f(y), \qquad \text{(1)}$$
 
 where, for $x < y$,
 
@@ -177,7 +177,7 @@ $$\sum_{x \in a,\ y \in b} T_m(y - x) = w^2 \sum_{r, s \bmod 48} T_m(s - r) = w^
 since each $d$ contributes $48/(4m)$ residues $\delta \bmod 48$. For $a = b$ only pairs $x < y$
 count, at most half of this. Hence
 
-$$\sum_{x<y} |K - K_{\mathrm{grid}}| \ \le\ \frac{n^2}{2}\, E_{\mathrm{cut}}, \qquad E_{\mathrm{cut}} = \bar\theta \sum_{m=1}^{4} \frac1m \sum_{a,b=0}^{B-1} \frac{(\mathrm{hi}_m - \mathrm{lo}_m)(a,b)}{2B^2}. \tag{2}$$
+$$\sum_{x< y} |K - K_{\mathrm{grid}}| \ \le\ \frac{n^2}{2}\, E_{\mathrm{cut}}, \qquad E_{\mathrm{cut}} = \bar\theta \sum_{m=1}^{4} \frac1m \sum_{a,b=0}^{B-1} \frac{(\mathrm{hi}_m - \mathrm{lo}_m)(a,b)}{2B^2}. \qquad \text{(2)}$$
 
 For $B = 1920$, $E_{\mathrm{cut}} = 1762069/530841600 \approx 0.0033194$.
 
@@ -222,9 +222,9 @@ $\mu \ge 0$ is really needed: cell averages only satisfy $g^2 \le 1$, not $g^2 =
 
 **Second $O(n)$ term.** Passing from all ordered pairs to $x < y$,
 
-$$\sum_{x<y} K_{\mathrm{grid}}(x,y) f(x) f(y) = \tfrac12\Big(\sum_{x,y} K_{\mathrm{grid}}(x,y) f(x) f(y) - \sum_x K_{\mathrm{grid}}(x,x)\Big),$$
+$$\sum_{x< y} K_{\mathrm{grid}}(x,y) f(x) f(y) = \tfrac12\Big(\sum_{x,y} K_{\mathrm{grid}}(x,y) f(x) f(y) - \sum_x K_{\mathrm{grid}}(x,x)\Big),$$
 
-and $|K_{\mathrm{grid}}(x,x)| \le \theta_0 \sum_{i<j} |c_{ij}| = 13/2$ (only $T_m(0) = \theta_0$
+and $|K_{\mathrm{grid}}(x,x)| \le \theta_0 \sum_{i< j} |c_{ij}| = 13/2$ (only $T_m(0) = \theta_0$
 appears, and $|\mathrm{mid}_m| \le \sum_i |c_{i,i+m}|$). So the diagonal costs at most $13n/4$.
 With Lemma 2 and (2),
 

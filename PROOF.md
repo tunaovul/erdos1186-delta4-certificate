@@ -18,7 +18,7 @@ this yet.
 **What changed.** Version 1 summed one inequality (the 5-AP frame pair) over all 5-APs. Version 2 sums, over all
 placements of several AP *templates* (lengths 5, 7, 9, 11, 13, each used for a range of common differences), an
 inequality of the form
-$$\sum_{W} w_W\,\mathbf 1[\text{window } W \text{ monochromatic}] \ \ge\ c_0 + \tfrac1q\sum_{i<j} c_{ij} f_i f_j
+$$\sum_{W} w_W\,\mathbf 1[\text{window } W \text{ monochromatic}] \ \ge\ c_0 + \tfrac1q\sum_{i< j} c_{ij} f_i f_j
 \qquad (f \in \{\pm1\}^T),$$
 where the windows $W$ are all 4-APs inside the template (common difference $e = 1, 2, 3, \dots$ times that of the
 template), and the weights $w$, the pair coefficients $c_{ij}$ and hence $c_0$ depend on the template, on the range
@@ -40,9 +40,9 @@ write $o(D)$ for the orbit of $D \bmod 4$. A *piece* $P$ consists of
   $\{s, s+e, s+2e, s+3e\} \subseteq \{0, \dots, T-1\}$, and integers $c_P[(i,j), o]$ for $0 \le i < j < T$.
 
 Put
-$$c_{0,P}(o) = \min_{f \in \{\pm1\}^{T}} \Big( \sum_W w_P[W,o]\,\mathbf 1_W(f) - \frac1q \sum_{i<j} c_P[(i,j),o]\, f_i f_j \Big),$$
+$$c_{0,P}(o) = \min_{f \in \{\pm1\}^{T}} \Big( \sum_W w_P[W,o]\,\mathbf 1_W(f) - \frac1q \sum_{i< j} c_P[(i,j),o]\, f_i f_j \Big),$$
 where $\mathbf 1_W(f) = 1$ if $f$ is constant on $W$. By definition, for every $f \in \{\pm1\}^T$,
-$$\sum_W w_P[W,o]\,\mathbf 1_W(f) \ \ge\ c_{0,P}(o) + \frac1q \sum_{i<j} c_P[(i,j),o]\, f_i f_j. \tag{T}$$
+$$\sum_W w_P[W,o]\,\mathbf 1_W(f) \ \ge\ c_{0,P}(o) + \frac1q \sum_{i< j} c_P[(i,j),o]\, f_i f_j. \qquad \text{(T)}$$
 `verify2.py` computes every $c_{0,P}(o)$ exactly (Fractions) by running over the $2^{T-1}$ sign patterns with
 $f_0 = 1$ (the expression is invariant under $f \mapsto -f$).
 
@@ -70,9 +70,9 @@ residue $r$, and checks $\max \kappa \le 1$.
 
 Since $\mathbf 1 \ge 0$ and every window indicator of a placement is the indicator of the corresponding 4-AP,
 $$M(f) = \sum_{(a,D')} \mathbf 1_{(a,D')} \ \ge\ \sum_{(a,D')} \mathrm{cov}(a,D')\, \mathbf 1_{(a,D')}
-= \sum_P \sum_{(x_0,D)} \sum_W w_P[W, o(D)]\, \mathbf 1_W \ \ge\ C(n) + Q(f) \tag{1}$$
+= \sum_P \sum_{(x_0,D)} \sum_W w_P[W, o(D)]\, \mathbf 1_W \ \ge\ C(n) + Q(f) \qquad \text{(1)}$$
 by (T), with
-$$C(n) = \sum_P \sum_{(x_0, D)} c_{0,P}(o(D)), \qquad Q(f) = \sum_P \sum_{(x_0,D)} \frac1q \sum_{i<j} c_P[(i,j), o(D)]\, f(x_i) f(x_j).$$
+$$C(n) = \sum_P \sum_{(x_0, D)} c_{0,P}(o(D)), \qquad Q(f) = \sum_P \sum_{(x_0,D)} \frac1q \sum_{i< j} c_P[(i,j), o(D)]\, f(x_i) f(x_j).$$
 
 ### 2.2 The constant (first O(n) term)
 
@@ -95,7 +95,7 @@ estimate uses only $|S_{P,d} - \frac{n^2}{4} a_P| \le n$, so it holds for either
 ### 2.3 The kernel
 
 Collecting the pairs of (1) by their points $x < y$: the pair $(i, j)$ of a placement $(x_0, D)$ has
-$y - x = mD$ with $m = j - i$. So $Q(f) = \sum_{x<y} K(x,y) f(x) f(y)$ with
+$y - x = mD$ with $m = j - i$. So $Q(f) = \sum_{x< y} K(x,y) f(x) f(y)$ with
 $$K(x,y) = \frac1q \sum_{m \ge 1} \sum_{d=0}^{3} \big[\,y - x \equiv m d \ (\mathrm{mod}\ 4m)\,\big]\; k_{m, o(d)}(x,y),$$
 $$k_{m,o}(x,y) = \sum_P \sum_{i:\ (i, i+m)} c_P[(i,i+m), o]\cdot \mathbf 1\big[x_0 \ge 1,\ x_0 + (T_P - 1)D \le n,\ \mathrm{lo}_P n < D \le \mathrm{hi}_P n\big],$$
 $D = (y-x)/m$, $x_0 = x - iD$. (The bracket $[y - x \equiv md \bmod 4m]$ says exactly that $m \mid y - x$ and
@@ -143,8 +143,8 @@ for all $x, y$. Because $\mathrm{lo}, \mathrm{hi}$ depend on $d$ only through it
 is even in $\delta$, so $K_{\mathrm{grid}}$ is symmetric and depends only on the classes of $x$ and $y$. For two cells,
 $\sum_{x \in a, y \in b} [y - x \equiv md \bmod 4m] = N^2/(4m)$ (as $4m \mid N$), and for $a = b$ the pairs $x < y$
 carry at most half of the orbit sum (by evenness; the pairs $x = y$ are left out). With Lemma 1,
-$$\sum_{x<y} |K - K_{\mathrm{grid}}| \le \frac{n^2}{2} E_{\mathrm{cut}}, \qquad
-E_{\mathrm{cut}} = \sum_{m} \sum_{d=0}^{3} \frac{1}{4m} \sum_{a,b} \frac{(\mathrm{hi} - \mathrm{lo})_{m,o(d)}(a,b)}{2 q B^2}. \tag{2}$$
+$$\sum_{x< y} |K - K_{\mathrm{grid}}| \le \frac{n^2}{2} E_{\mathrm{cut}}, \qquad
+E_{\mathrm{cut}} = \sum_{m} \sum_{d=0}^{3} \frac{1}{4m} \sum_{a,b} \frac{(\mathrm{hi} - \mathrm{lo})_{m,o(d)}(a,b)}{2 q B^2}. \qquad \text{(2)}$$
 
 ### 2.6 Characters mod Λ (Lemma 2)
 
@@ -166,7 +166,7 @@ multiply by $w^2$, $\Lambda w = n/B$. $\square$
 
 ### 2.7 Putting it together (second O(n) term)
 
-$\sum_{x<y} K_{\mathrm{grid}} f f = \frac12\big(\sum_{x,y} K_{\mathrm{grid}} ff - \sum_x K_{\mathrm{grid}}(x,x)\big)$ and
+$\sum_{x< y} K_{\mathrm{grid}} f f = \frac12\big(\sum_{x,y} K_{\mathrm{grid}} ff - \sum_x K_{\mathrm{grid}}(x,x)\big)$ and
 $K_{\mathrm{grid}}(x,x) = \frac1q\sum_m \mathrm{mid}_{m,\{0\}}(a_x,a_x)$, so $|K_{\mathrm{grid}}(x,x)| \le \kappa_0 :=
 \frac1q \sum_P \sum_{i<j} |c_P[(i,j),\{0\}]|$. With (1), 2.2, (2) and Lemma 2,
 $$M(f) \ \ge\ \Big(C_\infty - \tfrac12\big(\textstyle\sum_a \mu_a / B^2 + E_{\mathrm{cut}}\big)\Big) n^2 - \big(c_1 + \tfrac{\kappa_0}{2}\big) n
